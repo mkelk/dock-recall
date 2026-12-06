@@ -85,7 +85,9 @@ const Slots = require(path.join(__dirname, "..", "Slots.js"));
 function readBlockTable() {
   const base = process.env.XDG_STATE_HOME || path.join(process.env.HOME || "", ".local", "state");
   try {
-    return Slots.parseBlocks(fs.readFileSync(path.join(base, "omarchy", "monitor-workspaces"), "utf8"));
+    var dir = path.join(base, "omarchy");
+    var pick = Slots.chooseBlockFiles(function (rel) { return fs.existsSync(path.join(dir, rel)); });
+    return Slots.parseBlocks(fs.readFileSync(path.join(dir, pick.blocks), "utf8"));
   } catch (e) {
     return Slots.parseBlocks("");
   }

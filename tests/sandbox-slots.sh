@@ -65,7 +65,7 @@ sandbox_seed_home() {
 
 sandbox_up
 
-MERGED="$SBOX/home/.local/state/omarchy/monitor-workspaces-merged"
+MERGED="$(sb_merged)"
 CLASS_RE="^(dr-sa|dr-sb|dr-sc)\$"
 
 # ---------------------------------------------------------------- the tools

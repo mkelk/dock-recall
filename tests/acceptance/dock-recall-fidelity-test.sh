@@ -44,7 +44,8 @@ PLUGIN_DIR="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
 STATE_DIR="$HOME/.local/state/omarchy"
 STATE="$STATE_DIR/dock-recall.json"
 TRIGGER="$STATE_DIR/dock-recall.trigger"
-BLOCKS="$STATE_DIR/monitor-workspaces"
+# 4.6 keeps the block table in monitors/workspaces, 4.5 in monitor-workspaces.
+if [[ -e $STATE_DIR/monitors/workspaces ]]; then BLOCKS="$STATE_DIR/monitors/workspaces"; else BLOCKS="$STATE_DIR/monitor-workspaces"; fi
 MODES_DIR="$STATE_DIR/workspace-layouts"
 
 GUEST_PASSWORD="${GUEST_PASSWORD:-omarchy}"

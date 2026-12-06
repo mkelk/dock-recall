@@ -71,7 +71,7 @@ dr_ws_id() {
     return 2
   }
   block=$(awk -F'\t' -v c="$connector" '$2 == c && $1 ~ /^[0-9]+$/ { print $1; exit }' \
-    "$HOME/.local/state/omarchy/monitor-workspaces" 2>/dev/null)
+    "$( [[ -e $HOME/.local/state/omarchy/monitors/workspaces ]] && echo "$HOME/.local/state/omarchy/monitors/workspaces" || echo "$HOME/.local/state/omarchy/monitor-workspaces" )" 2>/dev/null)
   [[ $block =~ ^[0-9]+$ ]] || {
     echo "dr_ws_id: no monitor-workspaces row for '$connector'" >&2
     return 1

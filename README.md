@@ -11,7 +11,8 @@ you spend the first minute of the session dragging them back and arranging it
 Dock Recall records how you like each situation set up, and your windows
 auto-arrange to your preferred setup the moment the cable changes.
 
-**Requires Omarchy 4.5 or newer.** On an older Omarchy the plugin detects it,
+**Requires Omarchy 4.6 or newer.** (It still reads Omarchy 4.5's state paths as a
+fallback, but 4.6 is the tested target.) On an older Omarchy the plugin detects it,
 restores and records nothing, and the bar tooltip and panel say "Needs Omarchy 4.5
 or newer".
 
@@ -42,8 +43,9 @@ or newer".
 
 ## Requirements
 
-- Omarchy 4.5 or newer (Quattro, with third-party shell plugins; Hyprland 0.56).
-  Omarchy 4.5 numbers each monitor's workspaces in its own block of ten, so Dock
+- Omarchy 4.6 or newer (with third-party shell plugins; Hyprland 0.57). Omarchy 4.6
+  moved the block files to `~/.local/state/omarchy/monitors/`; 4.5's old paths are
+  read only as a fallback. Since 4.5, Omarchy numbers each monitor's workspaces in its own block of ten, so Dock
   Recall records a window's monitor and its position within that block (its
   slot) rather than a global workspace number, and leaves moving workspaces
   between monitors to Omarchy. A recording made on an earlier Omarchy is

@@ -163,18 +163,44 @@ Item {
   readonly property string topologyName: PanelModel.humanizeTopology(root.topologyKey, root.liveMonitors)
   // The file stores SLOTS (schema v8); the engine and PanelModel work on live
   // workspace ids. Slots.toLive is the one translator, over the block table
-  // Omarchy 4.5 keeps in monitor-workspaces. Every layout read from the state
+  // Omarchy keeps in monitors/workspaces (4.6; monitor-workspaces on 4.5). Every layout read from the state
   // file and handed to the engine or the model goes through it; every layout
   // written back goes through Slots.toRecorded first (recordLayout).
   property var blockTable: Slots.parseBlocks("")
 
+  // Omarchy 4.6 keeps the table in monitors/workspaces, 4.5 in monitor-workspaces
+  // (Slots.chooseBlockFiles): the new file wins whenever it loaded, the old one
+  // is read only while the new one is absent.
+  property string blocksTextNew: ""
+  property bool blocksNewPresent: false
+  property string blocksTextOld: ""
+  property bool blocksOldPresent: false
+  readonly property string omarchyStateDir: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/omarchy"
+  onBlocksTextNewChanged: root.pickBlockTable()
+  onBlocksNewPresentChanged: root.pickBlockTable()
+  onBlocksTextOldChanged: root.pickBlockTable()
+  onBlocksOldPresentChanged: root.pickBlockTable()
+  function pickBlockTable() {
+    root.blockTable = Slots.parseBlocks(root.blocksNewPresent ? root.blocksTextNew
+      : (root.blocksOldPresent ? root.blocksTextOld : ""))
+  }
+
   FileView {
-    path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/omarchy/monitor-workspaces"
+    path: root.omarchyStateDir + "/monitors/workspaces"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
-    onLoaded: root.blockTable = Slots.parseBlocks(text())
-    onLoadFailed: root.blockTable = Slots.parseBlocks("")
+    onLoaded: { root.blocksTextNew = text(); root.blocksNewPresent = true }
+    onLoadFailed: { root.blocksTextNew = ""; root.blocksNewPresent = false }
+  }
+
+  FileView {
+    path: root.omarchyStateDir + "/monitor-workspaces"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: { root.blocksTextOld = text(); root.blocksOldPresent = true }
+    onLoadFailed: { root.blocksTextOld = ""; root.blocksOldPresent = false }
   }
 
   function resolvedLayout(layout) {

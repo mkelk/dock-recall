@@ -6444,7 +6444,9 @@ function restoreTooltip(hasLayout, topologyName, restoreRefusalReason) {
 // recording made without slots would be wrong, not merely incomplete.
 function needsOmarchyText(status) {
   var reason = status && typeof status.unsupportedReason === "string" ? trim(status.unsupportedReason) : "";
-  return reason === "" ? "" : "Needs Omarchy 4.5 or newer";
+  if (reason === "") return "";
+  if (reason === "no-block-table") return "Omarchy's monitor workspace table is missing";
+  return "Needs Omarchy 4.5 or newer";
 }
 
 function recordTooltip(watchedCount, topologyName, restoring, capturing, status) {

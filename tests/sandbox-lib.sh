@@ -67,7 +67,29 @@ LIVE_STATE="$HOME/.local/state/omarchy/dock-recall.json"
 # table from a nested world's monitors, and their bar would number every screen
 # wrong. So their mtimes are a footer check, beside the dock-recall state file.
 LIVE_MW_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
-LIVE_MW_FILES=("$LIVE_MW_DIR/monitor-workspaces" "$LIVE_MW_DIR/monitor-workspaces-merged")
+# Omarchy 4.6 moved them to monitors/{workspaces,workspaces-merged}; 4.5 keeps
+# them directly under omarchy/. Both layouts are guarded.
+LIVE_MW_FILES=("$LIVE_MW_DIR/monitors/workspaces" "$LIVE_MW_DIR/monitors/workspaces-merged"
+               "$LIVE_MW_DIR/monitor-workspaces" "$LIVE_MW_DIR/monitor-workspaces-merged")
+
+# mw_file <state-dir> <blocks|merged> — the block file or merged file to read in
+# <state-dir> (an omarchy state dir): the 4.6 monitors/ pair when its block file
+# exists, else the 4.5 pair; the merged file always from the same pair as the
+# block file. Prints the 4.6 path when neither exists (so a poll can wait for it).
+mw_file() {
+  local d="$1" kind="$2"
+  # Neither file yet (the nested lua has not written): follow the installed lua.
+  local new=0
+  if [[ -e $d/monitors/workspaces ]]; then new=1
+  elif [[ ! -e $d/monitor-workspaces ]] \
+    && grep -q '/monitors"' "${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/monitor-workspaces.lua" 2>/dev/null; then new=1
+  fi
+  if (( new )); then
+    [[ $kind == blocks ]] && echo "$d/monitors/workspaces" || echo "$d/monitors/workspaces-merged"
+  else
+    [[ $kind == blocks ]] && echo "$d/monitor-workspaces" || echo "$d/monitor-workspaces-merged"
+  fi
+}
 
 # mtime_of <file> — full-precision mtime, or "absent". A rewrite with identical
 # content still moves it, which is the point: the module rewrites the merged
@@ -184,7 +206,8 @@ monitor_present() { [[ -n $(monitor_id "$1") ]]; }
 # The nested compositor's block table (written by monitor-workspaces.lua into the
 # sandbox HOME): "<block>\t<connector>\t<identity>", one row per monitor ever seen,
 # the connector empty while it is unplugged.
-sb_blocks() { echo "$SBOX/home/.local/state/omarchy/monitor-workspaces"; }
+sb_blocks() { mw_file "$SBOX/home/.local/state/omarchy" blocks; }
+sb_merged() { mw_file "$SBOX/home/.local/state/omarchy" merged; }
 # block_of <connector> — the block of a monitor that is plugged in right now.
 block_of() { awk -F'\t' -v c="$1" '$2==c{print $1; exit}' "$(sb_blocks)" 2>/dev/null; }
 # expected_ws <connector> <slot> — the live workspace id, block*10+slot, read from
@@ -751,7 +774,7 @@ LAUNCH
   # starts from, so that is what the sandbox starts from too. Wait for it: the
   # block table is written by that reconcile, and a scenario that reads it
   # before then reads nothing.
-  local mw_block="$SBOX/home/.local/state/omarchy/monitor-workspaces"
+  local mw_block; mw_block=$(sb_blocks)
   if poll 15 test -s "$mw_block"; then
     pass "monitor-workspaces.lua ran in the nested compositor (block table in the sandbox: $(wc -l < "$mw_block") row(s))"
   else
@@ -986,7 +1009,8 @@ sandbox_verdict() {
   # The other side of the same redirect: the nested module wrote to the SANDBOX,
   # one row naming each monitor the nested compositor has now. Rows of monitors
   # that came and went stay in the table with an empty connector, as on a desk.
-  local mw_block="$SBOX/home/.local/state/omarchy/monitor-workspaces" want got
+  local mw_block want got
+  mw_block=$(sb_blocks)
   if [[ -s $mw_block ]]; then
     want=$(nested monitors all -j 2>/dev/null | jq -c '[.[]|select((.mirrorOf // "none")=="none")|.name]|sort')
     got=$(awk -F'\t' '$2!=""{print $2}' "$mw_block" | jq -Rsc 'split("\n")|map(select(.!=""))|sort')

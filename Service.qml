@@ -1274,14 +1274,18 @@ Item {
   property var blockTable: Slots.parseBlocks("")
   property var blocksCallback: null
   // "" on Omarchy 4.5 and newer; "needs-omarchy-4.5" when neither the block file
-  // nor the lua that writes it exists (Slots.unsupportedReason). Read with the
+  // nor the lua that writes it exists, "no-block-table" when the lua exists but
+  // no block file does (Slots.unsupportedReason). Read with the
   // block files, stamped on every status publish, and the whole cycle stands
   // down on it: no restore, no plan.
   property string unsupportedReason: ""
 
   function unsupportedLine() {
     return PanelModel.needsOmarchyText({ unsupportedReason: root.unsupportedReason })
-      + " (no monitor-workspaces block file, no monitor-workspaces.lua) — restoring and recording are off"
+      + (root.unsupportedReason === Slots.NO_BLOCK_TABLE
+        ? " (monitor-workspaces.lua is installed but neither monitors/workspaces nor monitor-workspaces exists)"
+        : " (no block file, no monitor-workspaces.lua)")
+      + " — restoring and recording are off"
   }
 
   // The cycle ends here instead of planning. Not a failure: nothing was tried.
@@ -1312,9 +1316,17 @@ Item {
   Process {
     id: blocksProc
     command: ["bash", "-c",
-      "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy\"; cat \"$d/monitor-workspaces\" 2>/dev/null; "
-      + "printf '\\n@@MERGED@@\\n'; cat \"$d/monitor-workspaces-merged\" 2>/dev/null; "
-      + "printf '\\n@@PROBE@@\\n'; [ -e \"$d/monitor-workspaces\" ] && printf 'block '; "
+      // Omarchy 4.6 moved the files to monitors/{workspaces,workspaces-merged};
+      // 4.5 has them directly under omarchy/. The new pair wins when its block
+      // file exists; the old pair is read only when it does not, and the merged
+      // file always comes from the same pair as the block file (Slots.chooseBlockFiles
+      // is the same rule, tested).
+      "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy\"; b=; m=; "
+      + "if [ -e \"$d/monitors/workspaces\" ]; then b=\"$d/monitors/workspaces\"; m=\"$d/monitors/workspaces-merged\"; "
+      + "elif [ -e \"$d/monitor-workspaces\" ]; then b=\"$d/monitor-workspaces\"; m=\"$d/monitor-workspaces-merged\"; fi; "
+      + "[ -n \"$b\" ] && cat \"$b\" 2>/dev/null; "
+      + "printf '\\n@@MERGED@@\\n'; [ -n \"$m\" ] && cat \"$m\" 2>/dev/null; "
+      + "printf '\\n@@PROBE@@\\n'; [ -n \"$b\" ] && printf 'block '; "
       + "[ -e \"${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/monitor-workspaces.lua\" ] && printf 'lua'; true"]
     stdout: StdioCollector { id: blocksOut; waitForEnd: true }
     onExited: function (exitCode) {

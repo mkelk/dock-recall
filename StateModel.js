@@ -343,8 +343,9 @@
 //                                // is 0: the same glyph as window drift, the
 //                                // reason goes to the tooltip and panel.
 //     unsupportedReason: string  // v9. "" = the system has Omarchy 4.5's per-monitor
-//                                // workspaces. Otherwise a reason code (today only
-//                                // "needs-omarchy-4.5"): the service restores and
+//                                // workspaces. Otherwise a reason code ("needs-omarchy-4.5", or
+//                                // "no-block-table" when the lua is there but its
+//                                // block file is not): the service restores and
 //                                // plans nothing, the panel refuses to record, and
 //                                // PanelModel.needsOmarchyText says so in words.
 //     restoring:   boolean       // a restore cycle is in flight (glyph sweeps)

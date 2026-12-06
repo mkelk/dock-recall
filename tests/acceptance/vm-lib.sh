@@ -228,7 +228,7 @@ dr_ws_id() {
     echo "dr_ws_id: usage: dr_ws_id <connector> <slot 1..10> (got '$connector' '$slot')" >&2
     return 2
   fi
-  block=$(dr_ssh_guest 'cat ~/.local/state/omarchy/monitor-workspaces' 2>/dev/null |
+  block=$(dr_ssh_guest 'cat ~/.local/state/omarchy/monitors/workspaces 2>/dev/null || cat ~/.local/state/omarchy/monitor-workspaces' 2>/dev/null |
     tr -d '\r' | awk -F'\t' -v c="$connector" '$2 == c && $1 ~ /^[0-9]+$/ { print $1; exit }')
   if [[ ! $block =~ ^[0-9]+$ ]]; then
     echo "dr_ws_id: no monitor-workspaces row for '$connector' in the guest" >&2

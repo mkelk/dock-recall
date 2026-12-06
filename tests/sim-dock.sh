@@ -30,7 +30,8 @@ OUTPUT="hw-test"
 # block read from the desk's own block file at the moment it is needed.
 TARGET_SLOT=9      # on $OUTPUT
 SCATTER_SLOT=1     # on the primary monitor (monitor id 0)
-MW_BLOCKS="$STATE_DIR/monitor-workspaces"
+# 4.6 keeps the block table in monitors/workspaces, 4.5 in monitor-workspaces.
+mw_blocks() { if [[ -e $STATE_DIR/monitors/workspaces ]]; then echo "$STATE_DIR/monitors/workspaces"; else echo "$STATE_DIR/monitor-workspaces"; fi; }
 
 BACKUP="$(mktemp "${TMPDIR:-/tmp}/dr-sim-state.XXXXXX")"
 FAILURES=0
@@ -67,7 +68,7 @@ poll() {
 # expected_ws <connector> <slot> — block*10+slot from the block file; empty
 # until the monitor has a block.
 expected_ws() {
-  local b; b=$(awk -F'\t' -v c="$1" '$2==c{print $1; exit}' "$MW_BLOCKS" 2>/dev/null)
+  local b; b=$(awk -F'\t' -v c="$1" '$2==c{print $1; exit}' "$(mw_blocks)" 2>/dev/null)
   [[ $b =~ ^[0-9]+$ ]] && echo $((b * 10 + $2))
 }
 target_ws()  { expected_ws "$OUTPUT" "$TARGET_SLOT"; }

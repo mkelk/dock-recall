@@ -6,12 +6,19 @@
 // by Hyprland's own config (default/hypr/monitor-workspaces.lua) and kept in
 // two files under $XDG_STATE_HOME/omarchy/:
 //
-//   monitor-workspaces          <block> TAB <connector> TAB <identity>
+//   monitors/workspaces         <block> TAB <connector> TAB <identity>
 //                               one row per monitor ever seen; the connector
 //                               is empty for a monitor not plugged in now
-//   monitor-workspaces-merged   <id> TAB <originalId> TAB <identity>
+//   monitors/workspaces-merged  <id> TAB <originalId> TAB <identity>
 //                               a workspace that joined another monitor's
 //                               block while its own monitor was unplugged
+//
+// Omarchy 4.5 kept these as monitor-workspaces and monitor-workspaces-merged
+// directly under omarchy/; 4.6 moved them into omarchy/monitors/ (same format).
+// chooseBlockFiles picks the pair to read: the new pair if its block file
+// exists, else the old pair — and the merged file always comes from the SAME
+// pair as the block file, so a stale old merged file is never read beside a
+// current block table.
 //
 // A recorded placement (schema v8) therefore stores the monitor and the SLOT,
 // never a live workspace id: the id a slot maps to depends on which block the
@@ -47,18 +54,40 @@ function isWholeNumber(value) {
   return typeof value === "number" && isFinite(value) && Math.floor(value) === value;
 }
 
-// Is this system one that has Omarchy 4.5's per-monitor workspaces at all?
-// Two independent witnesses, either is enough: the block file the lua writes
-// under $XDG_STATE_HOME/omarchy/, and the lua itself in
-// /usr/share/omarchy/default/hypr/. With neither, the system is older than 4.5
-// (or the lua is gone) and no slot can be mapped to a live workspace — so the
-// answer is a reason code, never a guess. "" means supported. The wording a
-// human reads is PanelModel.needsOmarchyText; the code is what the status file
-// carries.
+// Is this system one that has Omarchy's per-monitor workspaces at all, and can
+// its block table be read? Two independent witnesses of 4.5+, either is enough:
+// the block file the lua writes under $XDG_STATE_HOME/omarchy/, and the lua
+// itself in /usr/share/omarchy/default/hypr/. With neither, the system is older
+// than 4.5 (or the lua is gone) and no slot can be mapped to a live workspace.
+// With the lua but NO block file (in either layout) the system is new enough but
+// the table is unreadable — an empty table would silently resolve every monitor
+// to monitor-unassigned, so that is said out loud too. The answer is a reason
+// code, never a guess; "" means supported. The wording a human reads is
+// PanelModel.needsOmarchyText; the code is what the status file carries.
 var NEEDS_OMARCHY_45 = "needs-omarchy-4.5";
+var NO_BLOCK_TABLE = "no-block-table";
 
 function unsupportedReason(blockFilePresent, luaPresent) {
-  return (blockFilePresent === true || luaPresent === true) ? "" : NEEDS_OMARCHY_45;
+  if (blockFilePresent === true) return "";
+  return luaPresent === true ? NO_BLOCK_TABLE : NEEDS_OMARCHY_45;
+}
+
+// Where the block files live, relative to $XDG_STATE_HOME/omarchy. The new
+// layout (Omarchy 4.6) is preferred; the old one (4.5) is the fallback only
+// while the new block file is absent (a session started before the update
+// keeps writing the old path until the next login).
+var BLOCK_FILES = [
+  { layout: "monitors", blocks: "monitors/workspaces", merged: "monitors/workspaces-merged" },
+  { layout: "legacy", blocks: "monitor-workspaces", merged: "monitor-workspaces-merged" }
+];
+
+// exists(relativePath) -> boolean. Returns { layout, blocks, merged } of the
+// pair to read, or { layout: "none", blocks: "", merged: "" }.
+function chooseBlockFiles(exists) {
+  for (var i = 0; i < BLOCK_FILES.length; i++) {
+    if (exists(BLOCK_FILES[i].blocks) === true) return BLOCK_FILES[i];
+  }
+  return { layout: "none", blocks: "", merged: "" };
 }
 
 function own(object, key) {
@@ -362,6 +391,9 @@ if (typeof module !== "undefined") {
   module.exports = {
     SLOTS: SLOTS,
     NEEDS_OMARCHY_45: NEEDS_OMARCHY_45,
+    NO_BLOCK_TABLE: NO_BLOCK_TABLE,
+    BLOCK_FILES: BLOCK_FILES,
+    chooseBlockFiles: chooseBlockFiles,
     unsupportedReason: unsupportedReason,
     blockOf: blockOf,
     slotOf: slotOf,

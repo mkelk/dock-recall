@@ -43,8 +43,8 @@ B2="sbx-b2"     # becomes block 2; the one (d) plugs and unplugs
 
 sandbox_up
 
-MW_BLOCK="$SBOX/home/.local/state/omarchy/monitor-workspaces"
-MW_MERGED="$SBOX/home/.local/state/omarchy/monitor-workspaces-merged"
+MW_BLOCK="$(sb_blocks)"
+MW_MERGED="$(sb_merged)"
 
 declare -A ANSWER
 

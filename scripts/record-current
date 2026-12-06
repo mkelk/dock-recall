@@ -32,7 +32,9 @@ const Slots = require(path.join(__dirname, "..", "Slots.js"));
 function readBlockTable() {
   const base = process.env.XDG_STATE_HOME || path.join(process.env.HOME || "", ".local", "state");
   try {
-    return Slots.parseBlocks(fs.readFileSync(path.join(base, "omarchy", "monitor-workspaces"), "utf8"));
+    var dir = path.join(base, "omarchy");
+    var pick = Slots.chooseBlockFiles(function (rel) { return fs.existsSync(path.join(dir, rel)); });
+    return Slots.parseBlocks(fs.readFileSync(path.join(dir, pick.blocks), "utf8"));
   } catch (e) {
     return Slots.parseBlocks("");
   }
@@ -90,10 +92,10 @@ function main() {
   const stateBase = process.env.XDG_STATE_HOME || path.join(process.env.HOME || "", ".local", "state");
   const shellRoot = process.env.OMARCHY_PATH || "/usr/share/omarchy";
   const unsupported = Slots.unsupportedReason(
-    fs.existsSync(path.join(stateBase, "omarchy", "monitor-workspaces")),
+    Slots.chooseBlockFiles(function (rel) { return fs.existsSync(path.join(stateBase, "omarchy", rel)); }).layout !== "none",
     fs.existsSync(path.join(shellRoot, "default", "hypr", "monitor-workspaces.lua")));
   if (unsupported !== "") {
-    process.stderr.write("record-current: Needs Omarchy 4.5 or newer (" + unsupported +
+    process.stderr.write("record-current: " + (unsupported === Slots.NO_BLOCK_TABLE ? "Omarchy's monitor workspace table is missing" : "Needs Omarchy 4.5 or newer") + " (" + unsupported +
       ") — recording is off on this system\n");
     process.exit(1);
   }
